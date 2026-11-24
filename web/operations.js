@@ -97,7 +97,7 @@ function boardItemCard(item){
   ['cancelado','Cancelar',['recebido','em preparo'].includes(item.status)&&!ticket?.closed&&!Number(item.paid_amount||0)]
  ];
  const buttons='<div class="order-actions">'+actions.map(([status,label,enabled])=>'<button type="button" '+(enabled?'data-item="'+escapeHtml(item.id)+'" data-status="'+status+'"':'disabled data-unavailable')+' aria-label="'+label+' — '+escapeHtml(item.name)+'">'+label+'</button>').join('')+'</div>';
- return itemMarkup(item,false).replace('<div class="row">','<div class="row" data-board-item="'+escapeHtml(item.id)+'">').replace(/<\/div>$/,(active?'<span class="order-warning" role="img" aria-label="Atenção: pedido aguardando há pelo menos 10 minutos" hidden>⚠️</span><p class="order-wait" hidden></p>':'')+buttons+'</div>');
+ return boardItemMarkup(item,false).replace('<div class="row">','<div class="row" data-board-item="'+escapeHtml(item.id)+'">').replace(/<\/div>$/,(active?'<span class="order-warning" role="img" aria-label="Atenção: pedido aguardando há pelo menos 10 minutos" hidden>⚠️</span><p class="order-wait" hidden></p>':'')+buttons+'</div>');
 }
 
 function orderAge(item,now=Date.now()){
