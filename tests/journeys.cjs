@@ -12,12 +12,13 @@ const {chromium}=require('playwright');const fs=require('fs'),path=require('path
  else if(url.endsWith('reception_list'))body={events:[],tickets:[ticket],entries:[],benefits:[]};
  else if(url.endsWith('ticket_phones'))body={t:'11999990000'};
  else if(url.endsWith('service_list'))body={products:[product],items,payments:[]};
+ else if(url.endsWith('board_list'))body={items:items.filter(i=>i.sector==='cozinha'),tickets:[ticket]};
  else if(url.endsWith('submit_cart')){const p=route.request().postDataJSON();items.push({id:p.p_request,ticket_id:'t',name:'Pizza',sector:'cozinha',quantity:1,price:12,status:'recebido',created_at:new Date().toISOString()});body={total:12};}
  else throw Error('Unexpected '+url);await route.fulfill({json:body});}
  const pages=await Promise.all(Array.from({length:10},async()=>{const context=await browser.newContext({viewport:{width:390,height:844}});await context.route('https://chatunai.test/**',r=>r.fulfill({path:path.join(__dirname,'../web',new URL(r.request().url()).pathname.slice(1)||'index.html')}));await context.route('https://*.supabase.co/**',api);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('https://chatunai.test/');await page.getByLabel('E-mail').fill('test@example.org');await page.getByLabel('Senha').fill('test');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('#search').waitFor();return page;}));
  await Promise.all(pages.slice(1).map(p=>p.getByRole('button',{name:/Pedidos —/}).click()));
  await pages[0].getByRole('button',{name:'Abrir convite 0001'}).click();await pages[0].getByRole('button',{name:'Adicionar uma unidade de Pizza'}).click();await pages[0].getByRole('button',{name:'Lançar na comanda'}).click();
- await Promise.all(pages.slice(1).map(p=>p.locator('.order-board').getByText('Pizza × 1',{exact:true}).waitFor({timeout:15000})));
+ await Promise.all(pages.slice(1).map(p=>p.locator('.order-board').getByText('Pizza × 1',{exact:true}).waitFor({timeout:30000})));
  assert.equal(items.length,1);assert.deepEqual(errors,[]);
  console.log('PASS: pedido de uma sessão apareceu em outras nove sem recarregar; '+calls+' chamadas na API simulada.');
  }finally{await browser.close();}

@@ -5,7 +5,7 @@ function renderBoard(){
   const focus=document.activeElement?.closest('[data-item]');
   const focused=focus?{id:focus.dataset.item,status:focus.dataset.status}:null;
   const items=data.items.filter(i=>i.sector==='cozinha'&&(role==='admin'||i.sector===role)).sort((a,b)=>String(b.status_changed_at||b.created_at).localeCompare(String(a.status_changed_at||a.created_at))||b.id.localeCompare(a.id));
-  screen.innerHTML='<h2>Pedidos</h2><p id="board-sync" role="status">Atualização automática a cada 5 segundos</p><div class="order-board">'+[
+  screen.innerHTML='<h2>Pedidos</h2><p id="board-sync" role="status">Atualização automática '+BOARD_POLL_LABEL+'</p><div class="order-board">'+[
     ['recebido','Lista de pedidos'],['em preparo','Em preparo'],['pronto','Prontos'],['entregue','Entregues']
   ].map(([status,title])=>{const group=items.filter(i=>i.status===status);if(status==='recebido')group.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.id.localeCompare(b.id));return '<section class="board-column" data-status="'+status+'"><h3>'+title+' <span>'+group.length+'</span></h3>'+group.map(i=>boardItemCard(i)).join('')+(group.length?'':'<p class="muted">Nenhum pedido</p>')+'</section>';}).join('')+'</div><details class="cancelled-orders"><summary>Pedidos cancelados ('+items.filter(i=>i.status==='cancelado').length+')</summary>'+items.filter(i=>i.status==='cancelado').map(i=>boardItemCard(i)).join('')+'</details>';
   bindItems();
@@ -25,14 +25,34 @@ const originalWork=work;
 work=async function(fn){operationBusy=true;try{return await originalWork(fn);}finally{operationBusy=false;screen.querySelectorAll('[data-unavailable]').forEach(b=>b.disabled=true);}};
 const originalBindItems=bindItems;
 bindItems=function(){originalBindItems();for(const b of screen.querySelectorAll('[data-status="cancelado"]')){const handler=b.onclick;b.onclick=()=>{if(confirm('Cancelar este pedido? O registro continuará no histórico.'))handler();};}};
+const BOARD_POLL_MS=10000,BOARD_POLL_LABEL='a cada 10 segundos';
+const byId=(a,b)=>a.id.localeCompare(b.id);
 setInterval(async()=>{
  if(!document.hidden&&screen.dataset.view==='Pedidos')updateOrderAges();
  if(!token||!data||document.hidden||screen.dataset.view!=='Pedidos'||operationBusy||boardRefreshing)return;
  boardRefreshing=true;
- try{const [fresh,reception]=await Promise.all([rpc('service_list'),rpc('reception_list')]);if(screen.dataset.view==='Pedidos'&&!operationBusy&&data){const changed=JSON.stringify(data.items)!==JSON.stringify(fresh.items);const ticketChanged=JSON.stringify(data.tickets.map(t=>[t.id,t.participant_name]))!==JSON.stringify(reception.tickets.map(t=>[t.id,t.participant_name]));const phones=new Map(data.tickets.map(t=>[t.id,t.phone]));reception.tickets.forEach(t=>{t.phone=phones.get(t.id)||'';t.created_at=t.sold_at||t.created_at;});Object.assign(data,reception,fresh);if(changed||ticketChanged)renderBoard();const status=screen.querySelector('#board-sync');if(status)status.textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR')+' · a cada 5 segundos';}}
+ try{
+  // Consulta leve: só itens da cozinha e os convites citados neles (antes: todas as tabelas).
+  const fresh=await rpc('board_list');
+  if(screen.dataset.view==='Pedidos'&&!operationBusy&&data){
+   const current=data.items.filter(i=>i.sector==='cozinha').sort(byId);
+   const incoming=[...fresh.items].sort(byId);
+   const changed=JSON.stringify(current)!==JSON.stringify(incoming);
+   let ticketChanged=false;
+   for(const t of fresh.tickets){
+    const known=data.tickets.find(x=>x.id===t.id);
+    if(!known){data.tickets.push({...t,phone:'',created_at:null});ticketChanged=true;}
+    else if(known.participant_name!==t.participant_name||known.closed!==t.closed){known.participant_name=t.participant_name;known.closed=t.closed;ticketChanged=true;}
+   }
+   data.items=[...data.items.filter(i=>i.sector!=='cozinha'),...fresh.items];
+   if(changed||ticketChanged)renderBoard();
+   const status=screen.querySelector('#board-sync');
+   if(status)status.textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR')+' · '+BOARD_POLL_LABEL;
+  }
+ }
  catch{const status=screen.querySelector('#board-sync');if(status)status.textContent='Sem atualização. Tentando reconectar…';}
  finally{boardRefreshing=false;}
-},5000);
+},BOARD_POLL_MS);
 function mountPreparation(){
  for(const row of screen.querySelectorAll('[data-product]')){
   const p=data.products.find(p=>p.id===row.dataset.product);

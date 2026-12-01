@@ -10,6 +10,7 @@ const {chromium}=require('playwright');const fs=require('fs'),path=require('path
  else if(url.includes('team_members'))body=[{role:'admin'}];
  else if(url.endsWith('reception_list'))body={events:[{id:'event',name:'Bingo Chatunai',ticket_price:30,door_price:35}],tickets:[ticket,{id:'t2',code:'0002',available:true,price:0}],benefits:[],entries:[]};
  else if(url.endsWith('service_list')){refreshes++;body={products,items,payments};}
+ else if(url.endsWith('board_list')){refreshes++;body={items:items.filter(i=>i.sector==='cozinha'),tickets:[ticket]};}
  else if(url.endsWith('ticket_phones'))body={t1:'11999990000'};
  else if(url.endsWith('settle_items')){let input=r.request().postDataJSON();receipts.push(input);let selected=items.filter(i=>input.p_close||input.p_items.includes(i.id));selected.forEach(i=>i.paid_amount=i.price*i.quantity);payments.push({ticket_id:'t1',amount:input.p_expected});ticket.closed=input.p_close;body={message:input.p_close?'Comanda encerrada':'Itens pagos. Comanda continua aberta.'};}
  else throw Error('Rota inesperada '+url);
