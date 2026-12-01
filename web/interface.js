@@ -77,7 +77,7 @@ function styleQueue(page) {
     return;
   }
   const search=screen.querySelector('#cash-search');
-  if(!['admin','entrada'].includes(role))search.closest('label').firstChild.textContent='Buscar por código ou nome';
+  if(!['admin','entrada','caixa'].includes(role))search.closest('label').firstChild.textContent='Buscar por código ou nome';
   const normalize=v=>v.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   search.oninput=()=>{
     const query=normalize(search.value.trim());
@@ -97,13 +97,13 @@ function availableTicket(t){
   selected=t.id;
   screen.innerHTML=`<h2>Convite <span class="code">${escapeHtml(t.code)}</span></h2><p>Disponível para venda</p><button id="sell-this">Registrar venda deste convite</button><button id="back">Voltar</button>`;
   ticketQR(t);
-  screen.querySelector('#sell-this').hidden=!['admin','entrada'].includes(role);
+  screen.querySelector('#sell-this').hidden=!['admin','entrada','caixa'].includes(role);
   screen.querySelector('#sell-this').onclick=()=>{show('Vender convites');document.querySelector('#sale').elements.ticket.value=t.id;};
   screen.querySelector('#back').onclick=()=>show('Buscar convite');
   document.querySelector('#desk').classList.add('view-ticket');
 }
 async function mountPhone(id){
-  if(!['admin','entrada'].includes(role))return;
+  if(!['admin','entrada','caixa'].includes(role))return;
   const section=document.createElement('form');
   section.className='phone-editor';
   section.innerHTML='<label>Telefone<input type="tel" name="phone" maxlength="30" autocomplete="tel"></label><button>Salvar telefone</button>';
