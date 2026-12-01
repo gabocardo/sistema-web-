@@ -1,6 +1,7 @@
 'use strict';
 const baseShow=show;
 show=function(page){
+ if(role==='cozinha')page='Pedidos';
  if(screen.dataset.view==='Pedidos'&&page!=='Pedidos'){
   return work(async()=>{await load();baseShow(page);if(page==='Produtos')mountPreparation();});
  }
@@ -9,7 +10,7 @@ show=function(page){
 function renderBoard(){
   const focus=document.activeElement?.closest('[data-item]');
   const focused=focus?{id:focus.dataset.item,status:focus.dataset.status}:null;
-  const items=data.items.filter(i=>i.sector==='cozinha'&&(role==='admin'||i.sector===role)).sort((a,b)=>String(b.status_changed_at||b.created_at).localeCompare(String(a.status_changed_at||a.created_at))||b.id.localeCompare(a.id));
+  const items=data.items.filter(i=>i.sector==='cozinha'&&(['admin','alimentos','cozinha'].includes(role))).sort((a,b)=>String(b.status_changed_at||b.created_at).localeCompare(String(a.status_changed_at||a.created_at))||b.id.localeCompare(a.id));
   screen.innerHTML='<h2>Pedidos</h2><p id="board-sync" role="status">Atualização automática '+BOARD_POLL_LABEL+'</p><div class="order-board">'+[
     ['recebido','Lista de pedidos'],['em preparo','Em preparo'],['pronto','Prontos'],['entregue','Entregues']
   ].map(([status,title])=>{const group=items.filter(i=>i.status===status);if(status==='recebido')group.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)||a.id.localeCompare(b.id));return '<section class="board-column" data-status="'+status+'"><h3>'+title+' <span>'+group.length+'</span></h3>'+group.map(i=>boardItemCard(i)).join('')+(group.length?'':'<p class="muted">Nenhum pedido</p>')+'</section>';}).join('')+'</div><details class="cancelled-orders"><summary>Pedidos cancelados ('+items.filter(i=>i.status==='cancelado').length+')</summary>'+items.filter(i=>i.status==='cancelado').map(i=>boardItemCard(i)).join('')+'</details>';
@@ -146,3 +147,6 @@ function updateOrderAges(){
   if(label){label.hidden=!age;label.textContent=age?'Aguardando entrega há '+age.minutes+' min':'';}
  }
 }
+
+const roleNavigation=navigation;
+navigation=function(){roleNavigation();if(role==='cozinha')document.querySelectorAll('[data-page]').forEach(b=>{if(b.dataset.page!=='Pedidos')b.remove();});};
