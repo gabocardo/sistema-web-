@@ -1,6 +1,11 @@
 'use strict';
 const baseShow=show;
-show=function(page){baseShow(page);if(page==='Pedidos')renderBoard();if(page==='Produtos')mountPreparation();};
+show=function(page){
+ if(screen.dataset.view==='Pedidos'&&page!=='Pedidos'){
+  return work(async()=>{await load();baseShow(page);if(page==='Produtos')mountPreparation();});
+ }
+ baseShow(page);if(page==='Pedidos')renderBoard();if(page==='Produtos')mountPreparation();
+};
 function renderBoard(){
   const focus=document.activeElement?.closest('[data-item]');
   const focused=focus?{id:focus.dataset.item,status:focus.dataset.status}:null;
@@ -31,10 +36,11 @@ setInterval(async()=>{
  if(!document.hidden&&screen.dataset.view==='Pedidos')updateOrderAges();
  if(!token||!data||document.hidden||screen.dataset.view!=='Pedidos'||operationBusy||boardRefreshing)return;
  boardRefreshing=true;
+ const requestedData=data,requestedToken=token;
  try{
   // Consulta leve: só itens da cozinha e os convites citados neles (antes: todas as tabelas).
   const fresh=await rpc('board_list');
-  if(screen.dataset.view==='Pedidos'&&!operationBusy&&data){
+  if(screen.dataset.view==='Pedidos'&&!operationBusy&&data===requestedData&&token===requestedToken){
    const current=data.items.filter(i=>i.sector==='cozinha').sort(byId);
    const incoming=[...fresh.items].sort(byId);
    const changed=JSON.stringify(current)!==JSON.stringify(incoming);

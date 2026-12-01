@@ -1,0 +1,14 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../web/operations.js'),'utf8');
+function setup(){
+ const log=[];let poll;
+ const context=vm.createContext({screen:{dataset:{view:'Pedidos'},querySelectorAll:()=>[],querySelector:()=>null},document:{hidden:false},data:{items:[],tickets:[]},token:'a',show:p=>log.push(p),work:fn=>fn(),load:async()=>log.push('load'),itemMarkup:()=>'',bindItems:()=>{},detail:()=>{},setInterval:fn=>{poll=fn},rpc:async()=>({items:[],tickets:[]})});
+ vm.runInContext(source,context);
+ return {context,log,poll};
+}
+test('leaving board reloads complete data before displaying cash',async()=>{const s=setup();await vm.runInContext("show('Caixa')",s.context);assert.deepEqual(s.log,['load','Caixa']);});
+test('failed reload does not display stale cash',async()=>{const s=setup();s.context.load=async()=>{throw Error('offline')};await assert.rejects(vm.runInContext("show('Caixa')",s.context));assert.deepEqual(s.log,[]);});
+test('late poll cannot overwrite a newer load',async()=>{const s=setup();let resolve;s.context.rpc=()=>new Promise(r=>resolve=r);const pending=s.poll();const latest={items:[],tickets:[]};s.context.data=latest;resolve({items:[{id:'old',sector:'cozinha'}],tickets:[]});await pending;assert.equal(s.context.data,latest);assert.deepEqual(latest.items,[]);});
