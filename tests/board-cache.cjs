@@ -3,6 +3,14 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../web/operations.js'),'utf8');
+test('payment comparison detects additions and payments from another operator',()=>{
+ const s=setup();const snapshot=items=>s.context.paymentSnapshot(items);
+ const a={id:'a',quantity:1,price:12,paid_amount:0,actor:'first'};
+ const b={id:'b',quantity:2,price:4,paid_amount:0,actor:'second'};
+ assert.notEqual(snapshot([a]),snapshot([a,b]));
+ assert.notEqual(snapshot([a]),snapshot([{...a,paid_amount:12}]));
+ assert.equal(snapshot([a,b]),snapshot([b,a]));
+});
 function setup(){
  const log=[];let poll;
  const context=vm.createContext({screen:{dataset:{view:'Pedidos'},querySelectorAll:()=>[],querySelector:()=>null},document:{hidden:false},data:{items:[],tickets:[]},navigation:()=>{},role:'admin',token:'a',show:p=>log.push(p),work:fn=>fn(),load:async()=>log.push('load'),itemMarkup:()=>'',bindItems:()=>{},detail:()=>{},setInterval:fn=>{poll=fn},rpc:async()=>({items:[],tickets:[]})});

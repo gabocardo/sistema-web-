@@ -102,6 +102,20 @@ function mountItemPayment(payment,id){
  payment.onchange=render;
  async function settle(close){
   if(busy)return;
+  if(!pending){
+   busy=true;render();
+   try{
+    await load();
+    if(selected!==id||!payment.isConnected)return;
+    const latest=data.items.filter(i=>i.ticket_id===id&&i.status!=='cancelado'&&Number(i.paid_amount||0)<Number(i.price)*i.quantity);
+    if(paymentSnapshot(items)!==paymentSnapshot(latest)||data.tickets.find(t=>t.id===id)?.closed){
+     detail(id);focusPurchases();
+     message('A comanda mudou em outro aparelho. Confira os itens atualizados e selecione novamente. Nenhum pagamento foi registrado.');
+     return;
+    }
+   }catch(e){message('Não foi possível conferir a comanda. Nenhum pagamento foi enviado. '+e.message);return;}
+   finally{busy=false;if(payment.isConnected)render();}
+  }
   if(!pending){if(!close&&!selectedItems().length)return;const amount=close?full:total();const method=payment.elements.method.value;const question=close?'Confirmar o recebimento de '+money(amount)+' por '+method+' e encerrar esta comanda?':'Confirmar o recebimento de '+money(amount)+' por '+method+' pelos itens selecionados? A comanda continuará aberta.';if(!confirm(question))return;
    pending={p_request:crypto.randomUUID(),p_ticket:id,p_items:close?[]:selectedItems(),p_method:payment.elements.method.value,p_close:close,p_expected:close?full:total()};sessionStorage.setItem(key,JSON.stringify(pending));}
   busy=true;render();
@@ -112,6 +126,10 @@ function mountItemPayment(payment,id){
  payment.onsubmit=e=>{e.preventDefault();settle(false);};
  payment.querySelector('[data-close]').onclick=()=>settle(true);
  render();
+}
+
+function paymentSnapshot(items){
+ return JSON.stringify(items.map(i=>[i.id,Number(i.quantity),Number(i.price),Number(i.paid_amount||0)]).sort((a,b)=>a[0].localeCompare(b[0])));
 }
 
 function boardItemCard(item){
