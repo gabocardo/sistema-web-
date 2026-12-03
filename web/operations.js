@@ -1,6 +1,7 @@
 'use strict';
 const baseShow=show;
 show=function(page){
+ if(role!=='admin'&&['Resumo','Produtos'].includes(page))return;
  if(role==='cozinha')page='Pedidos';
  if(screen.dataset.view==='Pedidos'&&page!=='Pedidos'){
   return work(async()=>{await load();baseShow(page);if(page==='Produtos')mountPreparation();});

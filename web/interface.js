@@ -55,6 +55,8 @@ function mountDesk() {
   mountScanner();
 }
 function separateManagement(nav) {
+  document.querySelector('.management')?.remove();
+  if(role!=='admin')return;
   const group=document.createElement('details');
   group.className='management';
   group.innerHTML='<summary>Gestão do evento</summary><div></div>';
