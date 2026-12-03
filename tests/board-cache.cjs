@@ -3,6 +3,16 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../web/operations.js'),'utf8');
+test('ready items without preparation can be cancelled only while unpaid and open',()=>{
+ const {context}=setup();const item={status:'pronto',requires_preparation:false,paid_amount:0};
+ assert.equal(context.canCancelBoardItem(item,{closed:false}),true);
+ assert.equal(context.canCancelBoardItem({...item,requires_preparation:true},{}),false);
+ assert.equal(context.canCancelBoardItem({...item,requires_preparation:undefined},{}),false);
+ assert.equal(context.canCancelBoardItem({...item,paid_amount:1},{}),false);
+ assert.equal(context.canCancelBoardItem(item,{closed:true}),false);
+ for(const status of ['entregue','cancelado'])assert.equal(context.canCancelBoardItem({...item,status},{}),false);
+ for(const status of ['recebido','em preparo'])assert.equal(context.canCancelBoardItem({...item,status,requires_preparation:true},{}),true);
+});
 test('payment comparison detects additions and payments from another operator',()=>{
  const s=setup();const snapshot=items=>s.context.paymentSnapshot(items);
  const a={id:'a',quantity:1,price:12,paid_amount:0,actor:'first'};

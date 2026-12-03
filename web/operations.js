@@ -132,6 +132,9 @@ function paymentSnapshot(items){
  return JSON.stringify(items.map(i=>[i.id,Number(i.quantity),Number(i.price),Number(i.paid_amount||0)]).sort((a,b)=>a[0].localeCompare(b[0])));
 }
 
+function canCancelBoardItem(item,ticket){
+ return (['recebido','em preparo'].includes(item.status)||(item.status==='pronto'&&item.requires_preparation===false))&&!ticket?.closed&&!Number(item.paid_amount||0);
+}
 function boardItemCard(item){
  const active=['recebido','em preparo','pronto'].includes(item.status);
  const ticket=data.tickets.find(t=>t.id===item.ticket_id);
@@ -139,7 +142,7 @@ function boardItemCard(item){
   ['em preparo','Preparar',item.status==='recebido'&&item.requires_preparation!==false],
   ['pronto','Pronto',['recebido','em preparo'].includes(item.status)],
   ['entregue','Entregue',active],
-  ['cancelado','Cancelar',['recebido','em preparo'].includes(item.status)&&!ticket?.closed&&!Number(item.paid_amount||0)]
+  ['cancelado','Cancelar',canCancelBoardItem(item,ticket)]
  ];
  const buttons='<div class="order-actions">'+actions.map(([status,label,enabled])=>'<button type="button" '+(enabled?'data-item="'+escapeHtml(item.id)+'" data-status="'+status+'"':'disabled data-unavailable')+' aria-label="'+label+' — '+escapeHtml(item.name)+'">'+label+'</button>').join('')+'</div>';
  return boardItemMarkup(item,false).replace('<div class="row">','<div class="row" data-board-item="'+escapeHtml(item.id)+'">').replace(/<\/div>$/,(active?'<span class="order-warning" role="img" aria-label="Atenção: pedido aguardando há pelo menos 10 minutos" hidden>⚠️</span><p class="order-wait" hidden></p>':'')+buttons+'</div>');
